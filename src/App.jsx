@@ -1,5 +1,5 @@
 import { MapContainer, Rectangle, TileLayer, Tooltip } from 'react-leaflet'
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useCatalog } from './useCatalog'
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, {
@@ -70,9 +70,15 @@ function Status({ loading, error }) {
   return null
 }
 
-function CoverageMap({ scenes }) {
+function sceneBounds(scene) {
+  if (!Array.isArray(scene.bbox) || scene.bbox.length !== 4) return null
+  return [[scene.bbox[1], scene.bbox[0]], [scene.bbox[3], scene.bbox[2]]]
+}
+
+function CoverageMap({ scenes, mapRef }) {
   return (
     <MapContainer
+      ref={mapRef}
       center={[18, 0]}
       zoom={2}
       minZoom={2}
@@ -85,8 +91,8 @@ function CoverageMap({ scenes }) {
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       {scenes.map((scene) => {
-        if (!Array.isArray(scene.bbox) || scene.bbox.length !== 4) return null
-        const bounds = [[scene.bbox[1], scene.bbox[0]], [scene.bbox[3], scene.bbox[2]]]
+        const bounds = sceneBounds(scene)
+        if (!bounds) return null
         return (
           <Rectangle
             key={scene.scene_id}
@@ -107,27 +113,36 @@ function CoverageMap({ scenes }) {
   )
 }
 
-function SceneRow({ scene }) {
+function SceneRow({ scene, onLocate }) {
   const acquired = validDate(scene.acquisition_time)
+  const canLocate = Boolean(sceneBounds(scene))
   return (
     <li className="scene-row">
-      <a href={scene.result_url} download title={`Download ${scene.scene_id} Morph_final.tif`}>
+      <button
+        type="button"
+        className="scene-locate"
+        onClick={() => onLocate(scene)}
+        disabled={!canLocate}
+        title={canLocate ? `Zoom to ${scene.scene_id} on the map` : 'Map extent unavailable'}
+      >
         {scene.scene_id}
-      </a>
+      </button>
       <span>{acquired ? timeFormatter.format(acquired) : '—'}</span>
       <span>{scene.location || '—'}</span>
-      <span>{scene.file_size_mb ? `${scene.file_size_mb} MB` : 'TIFF'}</span>
+      <a className="download-link" href={scene.result_url} download title={`Download ${scene.scene_id} Morph_final.tif`}>
+        {scene.file_size_mb ? `${scene.file_size_mb} MB` : 'TIFF'}
+      </a>
     </li>
   )
 }
 
-function DownloadList({ groups, sceneCount }) {
+function DownloadList({ groups, sceneCount, onLocate }) {
   return (
     <section className="downloads" aria-labelledby="downloads-title">
       <div className="section-heading">
         <div>
           <h1 id="downloads-title">Imagery downloads</h1>
-          <p>Results are grouped by acquisition date. Select an image number to download its Morph TIFF.</p>
+          <p>Select an image number to locate it on the map, or select TIFF to download the result.</p>
         </div>
         <span className="count">{sceneCount} {sceneCount === 1 ? 'image' : 'images'}</span>
       </div>
@@ -135,15 +150,15 @@ function DownloadList({ groups, sceneCount }) {
       {groups.length === 0 ? (
         <div className="empty">No imagery is currently available.</div>
       ) : groups.map((month) => (
-        <section className="month" key={month.key}>
-          <h2>{month.label}</h2>
+        <details className="month" key={month.key} open>
+          <summary><h2>{month.label}</h2><span>{month.days.reduce((total, day) => total + day.scenes.length, 0)} images</span></summary>
           {month.days.map((day) => (
-            <div className="day" key={day.key}>
-              <h3>{day.label}</h3>
-              <ul>{day.scenes.map((scene) => <SceneRow key={scene.scene_id} scene={scene} />)}</ul>
-            </div>
+            <details className="day" key={day.key} open>
+              <summary><h3>{day.label}</h3><span>{day.scenes.length}</span></summary>
+              <ul>{day.scenes.map((scene) => <SceneRow key={scene.scene_id} scene={scene} onLocate={onLocate} />)}</ul>
+            </details>
           ))}
-        </section>
+        </details>
       ))}
     </section>
   )
@@ -151,8 +166,15 @@ function DownloadList({ groups, sceneCount }) {
 
 export default function App() {
   const { catalog, loading, error } = useCatalog()
+  const mapRef = useRef(null)
   const scenes = catalog?.scenes || []
   const groups = useMemo(() => groupScenes(scenes), [scenes])
+  const locateScene = (scene) => {
+    const bounds = sceneBounds(scene)
+    if (!bounds || !mapRef.current) return
+    mapRef.current.fitBounds(bounds, { padding: [48, 48], maxZoom: 11 })
+    mapRef.current.getContainer().scrollIntoView({ behavior: 'smooth', block: 'center' })
+  }
 
   return (
     <main>
@@ -165,9 +187,9 @@ export default function App() {
           <span>{scenes.length} locations</span>
         </div>
         <Status loading={loading} error={error} />
-        {!error && <CoverageMap scenes={scenes} />}
+        {!error && <CoverageMap scenes={scenes} mapRef={mapRef} />}
       </section>
-      {!loading && !error && <DownloadList groups={groups} sceneCount={scenes.length} />}
+      {!loading && !error && <DownloadList groups={groups} sceneCount={scenes.length} onLocate={locateScene} />}
     </main>
   )
 }

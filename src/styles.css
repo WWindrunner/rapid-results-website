@@ -35,10 +35,10 @@ h1, h2, h3, p { margin-top: 0; }
   z-index: 1;
 }
 
-.map-tooltip { display: grid; gap: 4px; max-width: 260px; }
+.map-tooltip { display: grid; gap: 4px; width: max-content; max-width: min(560px, 70vw); }
 .map-tooltip strong { overflow-wrap: anywhere; color: #172033; }
 .map-tooltip span { color: #667085; font-size: 12px; }
-.leaflet-tooltip { border: 0; border-radius: 4px; box-shadow: 0 4px 16px #10182824; padding: 10px 12px; }
+.leaflet-tooltip { border: 0; border-radius: 4px; box-shadow: 0 4px 16px #10182824; padding: 10px 12px; white-space: normal; }
 
 .status, .empty {
   max-width: 1440px;
@@ -54,11 +54,19 @@ h1, h2, h3, p { margin-top: 0; }
 .downloads { max-width: 1440px; margin: 0 auto; padding: 48px 32px 72px; }
 .section-heading { padding-bottom: 18px; border-bottom: 1px solid #d9dee8; }
 .section-heading h1 { margin-bottom: 6px; font-size: 22px; }
-.month { margin-top: 34px; }
-.month > h2 { margin-bottom: 16px; font-size: 18px; color: #344054; }
+.month { margin-top: 28px; }
+.month > summary, .day > summary { display: flex; align-items: center; cursor: pointer; list-style: none; }
+.month > summary::-webkit-details-marker, .day > summary::-webkit-details-marker { display: none; }
+.month > summary::before, .day > summary::before { content: '▾'; width: 20px; color: #667085; transition: transform 120ms ease; }
+.month:not([open]) > summary::before, .day:not([open]) > summary::before { transform: rotate(-90deg); }
+.month > summary { gap: 8px; padding: 6px 0 16px; }
+.month > summary h2 { margin: 0; font-size: 18px; color: #344054; }
+.month > summary span, .day > summary span { margin-left: auto; color: #667085; font-size: 12px; }
 .day { display: grid; grid-template-columns: 190px minmax(0, 1fr); border-top: 1px solid #eaecf0; }
-.day h3 { margin: 0; padding: 18px 20px 18px 0; font-size: 14px; font-weight: 600; color: #475467; }
+.day > summary { padding-right: 20px; }
+.day h3 { margin: 0; padding: 18px 0; font-size: 14px; font-weight: 600; color: #475467; }
 .day ul { margin: 0; padding: 0; list-style: none; }
+.day:not([open]) { grid-template-columns: 1fr; }
 .scene-row {
   display: grid;
   grid-template-columns: minmax(280px, 2fr) 120px minmax(150px, 1fr) 80px;
@@ -70,17 +78,20 @@ h1, h2, h3, p { margin-top: 0; }
   color: #667085;
   font-size: 13px;
 }
-.scene-row a { color: #175cd3; font-weight: 600; overflow-wrap: anywhere; text-underline-offset: 3px; }
-.scene-row a:hover { color: #004eeb; }
-.scene-row span:last-child { text-align: right; }
+.scene-locate { padding: 0; border: 0; background: none; color: #175cd3; font-weight: 600; overflow-wrap: anywhere; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
+.scene-locate:hover, .download-link:hover { color: #004eeb; }
+.scene-locate:disabled { color: #98a2b3; cursor: not-allowed; }
+.download-link { color: #175cd3; font-weight: 600; text-align: right; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
   .map-section { padding: 18px 16px 0; }
   .map { height: 58vh; min-height: 380px; }
   .downloads { padding: 36px 16px 56px; }
   .day { grid-template-columns: 1fr; }
-  .day h3 { padding: 18px 0 8px; }
+  .day > summary { padding-right: 0; }
+  .day h3 { padding: 14px 0; }
   .scene-row { grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 0; }
-  .scene-row span:nth-of-type(2) { grid-column: 1; }
-  .scene-row span:last-child { grid-column: 2; grid-row: 1; }
+  .scene-row span:first-of-type { grid-column: 1; grid-row: 2; }
+  .scene-row span:nth-of-type(2) { grid-column: 2; grid-row: 2; text-align: right; }
+  .download-link { grid-column: 2; grid-row: 1; }
 }
