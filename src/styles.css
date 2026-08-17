@@ -39,6 +39,7 @@ h1, h2, h3, p { margin-top: 0; }
 .map-tooltip strong { overflow-wrap: anywhere; color: #172033; }
 .map-tooltip span { color: #667085; font-size: 12px; }
 .leaflet-tooltip { border: 0; border-radius: 4px; box-shadow: 0 4px 16px #10182824; padding: 10px 12px; white-space: normal; }
+.leaflet-interactive.downloadable-scene { cursor: pointer; }
 
 .status, .empty {
   max-width: 1440px;
@@ -69,7 +70,7 @@ h1, h2, h3, p { margin-top: 0; }
 .day:not([open]) { grid-template-columns: 1fr; }
 .scene-row {
   display: grid;
-  grid-template-columns: minmax(280px, 2fr) 120px minmax(150px, 1fr) 80px;
+  grid-template-columns: minmax(280px, 2fr) 120px minmax(150px, 1fr) minmax(130px, auto);
   gap: 18px;
   align-items: center;
   min-height: 56px;

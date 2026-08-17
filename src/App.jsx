@@ -76,6 +76,15 @@ function sceneBounds(scene) {
 }
 
 function CoverageMap({ scenes, mapRef }) {
+  const downloadScene = (scene) => {
+    const link = document.createElement('a')
+    link.href = scene.result_url
+    link.download = `${scene.scene_id}_Morph_final.tif`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
+
   return (
     <MapContainer
       ref={mapRef}
@@ -97,13 +106,14 @@ function CoverageMap({ scenes, mapRef }) {
           <Rectangle
             key={scene.scene_id}
             bounds={bounds}
-            pathOptions={{ color: '#2563eb', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.22 }}
+            pathOptions={{ className: 'downloadable-scene', color: '#2563eb', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.22 }}
+            eventHandlers={{ click: () => downloadScene(scene) }}
           >
             <Tooltip sticky>
               <div className="map-tooltip">
                 <strong>{scene.scene_id}</strong>
                 {scene.location && <span>{scene.location}</span>}
-                <span>Click the image number below to download</span>
+                <span>Click this image extent to download the TIFF</span>
               </div>
             </Tooltip>
           </Rectangle>
@@ -130,7 +140,7 @@ function SceneRow({ scene, onLocate }) {
       <span>{acquired ? timeFormatter.format(acquired) : '—'}</span>
       <span>{scene.location || '—'}</span>
       <a className="download-link" href={scene.result_url} download title={`Download ${scene.scene_id} Morph_final.tif`}>
-        {scene.file_size_mb ? `${scene.file_size_mb} MB` : 'TIFF'}
+        {scene.file_size_mb ? `Download (${scene.file_size_mb} MB)` : 'Download TIFF'}
       </a>
     </li>
   )
@@ -142,7 +152,7 @@ function DownloadList({ groups, sceneCount, onLocate }) {
       <div className="section-heading">
         <div>
           <h1 id="downloads-title">Imagery downloads</h1>
-          <p>Select an image number to locate it on the map, or select TIFF to download the result.</p>
+          <p>Select an image ID to locate it on the map, or use its Download link to get the TIFF.</p>
         </div>
         <span className="count">{sceneCount} {sceneCount === 1 ? 'image' : 'images'}</span>
       </div>
