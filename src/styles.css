@@ -39,7 +39,7 @@ h1, h2, h3, p { margin-top: 0; }
 .map-tooltip strong { overflow-wrap: anywhere; color: #172033; }
 .map-tooltip span { color: #667085; font-size: 12px; }
 .leaflet-tooltip { border: 0; border-radius: 4px; box-shadow: 0 4px 16px #10182824; padding: 10px 12px; white-space: normal; }
-.leaflet-interactive.downloadable-scene { cursor: pointer; }
+.leaflet-interactive.list-linked-scene { cursor: pointer; }
 
 .status, .empty {
   max-width: 1440px;
@@ -79,6 +79,7 @@ h1, h2, h3, p { margin-top: 0; }
   color: #667085;
   font-size: 13px;
 }
+.scene-row.selected { background: #fff7ed; box-shadow: inset 4px 0 #f97316; }
 .scene-locate { padding: 0; border: 0; background: none; color: #175cd3; font-weight: 600; overflow-wrap: anywhere; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; cursor: pointer; }
 .scene-locate:hover, .download-link:hover { color: #004eeb; }
 .scene-locate:disabled { color: #98a2b3; cursor: not-allowed; }

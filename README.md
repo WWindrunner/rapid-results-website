@@ -1,6 +1,6 @@
 # RAPID Results Website
 
-A minimal React, Vite, and Leaflet website for GitHub Pages. The single page opens on a global coverage map, followed by a result list grouped by acquisition month and date. Selecting a scene ID downloads its Morph TIFF directly.
+A minimal React, Vite, and Leaflet website for GitHub Pages. The single page opens on a global coverage map, followed by a result list grouped by acquisition month and date. Selecting a scene ID zooms the map to that image; selecting a map extent scrolls to and highlights its matching result row. The separate Download link downloads its result TIFF.
 
 The site reads one public `catalog.json` and never contains R2 API credentials.
 

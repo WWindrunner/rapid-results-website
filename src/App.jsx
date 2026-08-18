@@ -1,5 +1,5 @@
 import { MapContainer, Rectangle, TileLayer, Tooltip } from 'react-leaflet'
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useCatalog } from './useCatalog'
 
 const monthFormatter = new Intl.DateTimeFormat(undefined, {
@@ -75,16 +75,7 @@ function sceneBounds(scene) {
   return [[scene.bbox[1], scene.bbox[0]], [scene.bbox[3], scene.bbox[2]]]
 }
 
-function CoverageMap({ scenes, mapRef }) {
-  const downloadScene = (scene) => {
-    const link = document.createElement('a')
-    link.href = scene.result_url
-    link.download = `${scene.scene_id}_Morph_final.tif`
-    document.body.appendChild(link)
-    link.click()
-    link.remove()
-  }
-
+function CoverageMap({ scenes, mapRef, onShowInList, selectedSceneId }) {
   return (
     <MapContainer
       ref={mapRef}
@@ -106,14 +97,20 @@ function CoverageMap({ scenes, mapRef }) {
           <Rectangle
             key={scene.scene_id}
             bounds={bounds}
-            pathOptions={{ className: 'downloadable-scene', color: '#2563eb', weight: 2, fillColor: '#3b82f6', fillOpacity: 0.22 }}
-            eventHandlers={{ click: () => downloadScene(scene) }}
+            pathOptions={{
+              className: 'list-linked-scene',
+              color: scene.scene_id === selectedSceneId ? '#f97316' : '#2563eb',
+              weight: scene.scene_id === selectedSceneId ? 3 : 2,
+              fillColor: scene.scene_id === selectedSceneId ? '#fb923c' : '#3b82f6',
+              fillOpacity: scene.scene_id === selectedSceneId ? 0.35 : 0.22,
+            }}
+            eventHandlers={{ click: () => onShowInList(scene) }}
           >
             <Tooltip sticky>
               <div className="map-tooltip">
                 <strong>{scene.scene_id}</strong>
                 {scene.location && <span>{scene.location}</span>}
-                <span>Click this image extent to download the TIFF</span>
+                <span>Click this image extent to find it in the list</span>
               </div>
             </Tooltip>
           </Rectangle>
@@ -123,11 +120,11 @@ function CoverageMap({ scenes, mapRef }) {
   )
 }
 
-function SceneRow({ scene, onLocate }) {
+function SceneRow({ scene, onLocate, selected }) {
   const acquired = validDate(scene.acquisition_time)
   const canLocate = Boolean(sceneBounds(scene))
   return (
-    <li className="scene-row">
+    <li id={`scene-${scene.scene_id}`} className={`scene-row${selected ? ' selected' : ''}`}>
       <button
         type="button"
         className="scene-locate"
@@ -139,14 +136,14 @@ function SceneRow({ scene, onLocate }) {
       </button>
       <span>{acquired ? timeFormatter.format(acquired) : '—'}</span>
       <span>{scene.location || '—'}</span>
-      <a className="download-link" href={scene.result_url} download title={`Download ${scene.scene_id} Morph_final.tif`}>
+      <a className="download-link" href={scene.result_url} download={scene.result_filename || `${scene.scene_id}_result.tif`} title={`Download ${scene.result_filename || `${scene.scene_id}_result.tif`}`}>
         {scene.file_size_mb ? `Download (${scene.file_size_mb} MB)` : 'Download TIFF'}
       </a>
     </li>
   )
 }
 
-function DownloadList({ groups, sceneCount, onLocate }) {
+function DownloadList({ groups, sceneCount, onLocate, selectedSceneId }) {
   return (
     <section className="downloads" aria-labelledby="downloads-title">
       <div className="section-heading">
@@ -165,7 +162,7 @@ function DownloadList({ groups, sceneCount, onLocate }) {
           {month.days.map((day) => (
             <details className="day" key={day.key} open>
               <summary><h3>{day.label}</h3><span>{day.scenes.length}</span></summary>
-              <ul>{day.scenes.map((scene) => <SceneRow key={scene.scene_id} scene={scene} onLocate={onLocate} />)}</ul>
+              <ul>{day.scenes.map((scene) => <SceneRow key={scene.scene_id} scene={scene} onLocate={onLocate} selected={scene.scene_id === selectedSceneId} />)}</ul>
             </details>
           ))}
         </details>
@@ -177,6 +174,7 @@ function DownloadList({ groups, sceneCount, onLocate }) {
 export default function App() {
   const { catalog, loading, error } = useCatalog()
   const mapRef = useRef(null)
+  const [selectedSceneId, setSelectedSceneId] = useState(null)
   const scenes = catalog?.scenes || []
   const groups = useMemo(() => groupScenes(scenes), [scenes])
   const locateScene = (scene) => {
@@ -184,6 +182,15 @@ export default function App() {
     if (!bounds || !mapRef.current) return
     mapRef.current.fitBounds(bounds, { padding: [48, 48], maxZoom: 11 })
     mapRef.current.getContainer().scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setSelectedSceneId(scene.scene_id)
+  }
+  const showSceneInList = (scene) => {
+    setSelectedSceneId(scene.scene_id)
+    const row = document.getElementById(`scene-${scene.scene_id}`)
+    if (!row) return
+    row.closest('details.day')?.setAttribute('open', '')
+    row.closest('details.month')?.setAttribute('open', '')
+    requestAnimationFrame(() => row.scrollIntoView({ behavior: 'smooth', block: 'center' }))
   }
 
   return (
@@ -192,14 +199,14 @@ export default function App() {
         <div className="map-heading">
           <div>
             <h1 id="map-title">RAPID imagery</h1>
-            <p>Global coverage and approximate image extents</p>
+            <p>Click an image extent to find its matching result in the list</p>
           </div>
           <span>{scenes.length} locations</span>
         </div>
         <Status loading={loading} error={error} />
-        {!error && <CoverageMap scenes={scenes} mapRef={mapRef} />}
+        {!error && <CoverageMap scenes={scenes} mapRef={mapRef} onShowInList={showSceneInList} selectedSceneId={selectedSceneId} />}
       </section>
-      {!loading && !error && <DownloadList groups={groups} sceneCount={scenes.length} onLocate={locateScene} />}
+      {!loading && !error && <DownloadList groups={groups} sceneCount={scenes.length} onLocate={locateScene} selectedSceneId={selectedSceneId} />}
     </main>
   )
 }
