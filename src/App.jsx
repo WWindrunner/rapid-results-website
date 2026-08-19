@@ -2,20 +2,20 @@ import { MapContainer, Rectangle, TileLayer, Tooltip } from 'react-leaflet'
 import { useMemo, useRef, useState } from 'react'
 import { useCatalog } from './useCatalog'
 
-const monthFormatter = new Intl.DateTimeFormat(undefined, {
+const monthFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   month: 'long',
   timeZone: 'UTC',
 })
 
-const dayFormatter = new Intl.DateTimeFormat(undefined, {
+const dayFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   month: 'long',
   day: 'numeric',
   timeZone: 'UTC',
 })
 
-const timeFormatter = new Intl.DateTimeFormat(undefined, {
+const timeFormatter = new Intl.DateTimeFormat('en-US', {
   hour: '2-digit',
   minute: '2-digit',
   timeZone: 'UTC',
