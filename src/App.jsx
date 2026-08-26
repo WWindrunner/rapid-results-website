@@ -137,7 +137,7 @@ function SceneRow({ scene, onLocate, selected }) {
       <span>{acquired ? timeFormatter.format(acquired) : '—'}</span>
       <span>{scene.location || '—'}</span>
       <a className="download-link" href={scene.result_url} download={scene.result_filename || `${scene.scene_id}_result.tif`} title={`Download ${scene.result_filename || `${scene.scene_id}_result.tif`}`}>
-        {scene.file_size_mb ? `Download (${scene.file_size_mb} MB)` : 'Download TIFF'}
+        Download
       </a>
     </li>
   )
